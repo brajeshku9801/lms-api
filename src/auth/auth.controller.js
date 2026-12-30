@@ -14,16 +14,57 @@ export const authRouter = Router()
 
 const domain_name = ENV.NODE_ENV === 'dev' ? 'localhost' : ENV.CLIENT_DOMAIN
 
+const createToken = async (user, res) => {
+    const payload = {
+        id: user._id,
+        fullname: user.fullname,
+        email : user.email,
+        mobile: user.mobile,
+        picture: user.picture,
+        role: user.role
+    }
+    
+    const access_token = await jwt.sign(payload, process.env.ACCESS_TOKEN, {'expiresIn': '15m'})
+    const refresh_token = await jwt.sign(payload, process.env.REFRESH_TOKEN, {'expiresIn': '7d'})
+
+    res.cookie('accessToken', access_token, {
+        domain: domain_name,
+        maxAge: 840000, // 14m in millisecond
+        secure: ENV.NODE_ENV === 'dev' ? false : true,
+        httpOnly: true
+    })
+
+    res.cookie('refreshToken', refresh_token, {
+        domain: domain_name,
+        maxAge: 518400000, // 7d in millisecond
+        secure: ENV.NODE_ENV === 'dev' ? false : true,
+        httpOnly: true
+    })
+
+    res.json({message: 'login success !', role: user.role})
+}
+
 authRouter.put('/upload-picture/:id', UserAdminGard, upload.single('pic'), async (req, res)=> {
     try{
         const id = req.params.id
+
+      if (!req.userId) {
+        res.status(404).json({ message: "User not found" });
+        return
+      }
+
+      const user = await userModel.findById(req.userId)
+
+      if(!user){
+        res.status(404).json({ message: "User not found" });
+        return
+      }
 
         const url = `${process.env.SERVER_DOMAIN}/files/pictures/${req.file.filename}`
 
         await userModel.findByIdAndUpdate(id, {picture: url}, {new: true})
 
-        res.json({message: 'profile picture uploaded !'})
-
+        createToken(user, res)
     }
     catch(err){
         res.json({message: err.message})
@@ -134,9 +175,7 @@ authRouter.post('/signup', async (req, res) => {
             msg : signup_template(req.body.email, req.body.fullname)
         }
 
-        const result = await send_mail(payload)
-
-        console.log(result)
+        await send_mail(payload)
 
         res.json({message: 'signup success'})
     }
@@ -144,38 +183,6 @@ authRouter.post('/signup', async (req, res) => {
         res.status(err.status || 500).json({message: err.message})
     }
 })
-
-const createToken = async (user, res) => {
-    const payload = {
-        id: user._id,
-        fullname: user.fullname,
-        email : user.email,
-        mobile: user.mobile,
-        picture: user.picture,
-        role: user.role
-    }
-    
-    const access_token = await jwt.sign(payload, process.env.ACCESS_TOKEN, {'expiresIn': '15m'})
-    const refresh_token = await jwt.sign(payload, process.env.REFRESH_TOKEN, {'expiresIn': '7d'})
-
-    res.cookie('accessToken', access_token, {
-        domain: domain_name,
-        maxAge: 840000, // 14m in millisecond
-        secure: ENV.NODE_ENV === 'dev' ? false : true,
-        httpOnly: true
-    })
-
-    res.cookie('refreshToken', refresh_token, {
-        domain: domain_name,
-        maxAge: 518400000, // 7d in millisecond
-        secure: ENV.NODE_ENV === 'dev' ? false : true,
-        httpOnly: true
-    })
-
-    res.json({message: 'login success !', role: user.role})
-
-
-}
 
 authRouter.post('/login', async (req, res) => {
     try{
