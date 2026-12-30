@@ -1,9 +1,11 @@
 import { Router } from "express";
 import categoryModel from "./category.model.js";
+import {AdminGard} from '../middleware/middleware.gard.js'
 export const categoryRouter = Router()
 
-categoryRouter.get('/fetch', async (req, res)=> {
+categoryRouter.get('/fetch', AdminGard, async (req, res)=> {
     try{
+        console.log(req.userId)
         setTimeout(async ()=> {
             const categories = await categoryModel.find()
         res.json(categories)
@@ -14,7 +16,7 @@ categoryRouter.get('/fetch', async (req, res)=> {
     }
 })
 
-categoryRouter.post('/create', async (req, res)=> {
+categoryRouter.post('/create', AdminGard, async (req, res)=> {
     try{
         const body = req.body
         await categoryModel.create(body)
@@ -25,7 +27,7 @@ categoryRouter.post('/create', async (req, res)=> {
     }
 })
 
-categoryRouter.delete('/delete/:id', async (req, res)=> {
+categoryRouter.delete('/delete/:id', AdminGard, async (req, res)=> {
     try{
         const id = req.params.id
         await categoryModel.findByIdAndDelete(id)

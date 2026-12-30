@@ -1,0 +1,7 @@
+const error = (msg, code) => {
+    const err = new Error(msg)
+    err.status = code
+    throw err
+}
+
+export default error

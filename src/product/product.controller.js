@@ -1,9 +1,10 @@
 import { Router } from "express";
 import productModel from "./product.model.js";
+import {AdminGard} from '../middleware/middleware.gard.js'
 import upload from "../util/util.multer.js";
 export const productRouter = Router()
 
-productRouter.put('/upload-thumbnail/:id', upload.single('thumb'), async (req, res)=> {
+productRouter.put('/upload-thumbnail/:id', AdminGard, upload.single('thumb'), async (req, res)=> {
     try{
         const id = req.params.id
         
@@ -28,7 +29,7 @@ productRouter.get('/fetch', async (req, res)=> {
     }
 })
 
-productRouter.post('/create', async (req, res)=> {
+productRouter.post('/create', AdminGard, async (req, res)=> {
     try{
         const body = req.body
         await productModel.create(body)
@@ -39,7 +40,7 @@ productRouter.post('/create', async (req, res)=> {
     }
 })
 
-productRouter.put('/update/:id', async (req, res)=> {
+productRouter.put('/update/:id', AdminGard, async (req, res)=> {
     try{
         const id = req.params.id
         const body = req.body
@@ -52,7 +53,7 @@ productRouter.put('/update/:id', async (req, res)=> {
     }
 })
 
-productRouter.delete('/delete/:id', async (req, res)=> {
+productRouter.delete('/delete/:id', AdminGard, async (req, res)=> {
     try{
         const id = req.params.id
         await productModel.findByIdAndDelete(id)

@@ -1,6 +1,7 @@
 import paymentModel from './payment.model.js'
 import Razorpay from 'razorpay'
 import { Router } from 'express'
+import {UserGard} from '../middleware/middleware.gard.js'
 export const paymentRouter = Router()
 
 const rzp = new Razorpay({
@@ -8,7 +9,7 @@ const rzp = new Razorpay({
     key_secret: process.env.RZP_KEY_SECRET
 })
 
-paymentRouter.get('/', async (req, res) => {
+paymentRouter.get('/', UserGard, async (req, res) => {
     try{
         
         const order = await rzp.orders.create({

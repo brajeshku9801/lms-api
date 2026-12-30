@@ -9,11 +9,12 @@ import {Router} from 'express'
 import upload from '../util/util.multer.js'
 import {send_mail} from '../util/util.mailer.js'
 import {send_mail_me} from '../util/util.mailer.js'
+import { UserAdminGard, UserGard } from '../middleware/middleware.gard.js'
 export const authRouter = Router()
 
 const domain_name = ENV.NODE_ENV === 'dev' ? 'localhost' : ENV.CLIENT_DOMAIN
 
-authRouter.put('/upload-picture/:id', upload.single('pic'), async (req, res)=> {
+authRouter.put('/upload-picture/:id', UserAdminGard, upload.single('pic'), async (req, res)=> {
     try{
         const id = req.params.id
 
@@ -202,7 +203,7 @@ authRouter.post('/login', async (req, res) => {
     }
 })
 
-authRouter.get('/session', async (req, res) => {
+authRouter.get('/session', UserAdminGard, async (req, res) => {
   try{
     const {accessToken} = req.cookies
 
@@ -220,7 +221,7 @@ authRouter.get('/session', async (req, res) => {
   }
 })
 
-authRouter.post('/logout', async (req, res) => {
+authRouter.post('/logout', UserAdminGard, async (req, res) => {
   try{
     res.cookie('accessToken', null, {
         domain: domain_name,
@@ -349,7 +350,7 @@ const contact_template = (fullname, email, message) => {
 `
 }
 
-authRouter.post('/contact-us', async (req, res) => {
+authRouter.post('/contact-us', UserGard, async (req, res) => {
   try{
     const payload = {
       email: req.body.email,
@@ -365,7 +366,7 @@ authRouter.post('/contact-us', async (req, res) => {
   }
 })
 
-authRouter.get('/refresh-token', async (req, res) => {
+authRouter.get('/refresh-token', UserAdminGard, async (req, res) => {
   try{
     const {refreshToken} = req.cookies
 
